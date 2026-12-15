@@ -14,7 +14,8 @@ verify CSS-only changes, so ask the user to check them in Chrome.
 - View components live in `app/view_components`, inherit `PlatformUi::BaseComponent`, and take
   keyword-arg constructors exposed through `attr_reader`.
 - A component with little markup skips the `.slim` file and implements `call` (see "Template-less components")
-- A component that links somewhere takes its URLs through route aliases (see "Links in components")
+- A component that links somewhere calls the app's path helpers directly, unless it is shared or reused
+  where the URLs differ; then it takes its URLs through route aliases (see "Links in components")
 - Use `renders_one` / `renders_many` slots for content the caller supplies, rather than passing HTML
   strings or booleans that switch markup
 - View components never fetch data: resolve it in the controller and pass it through constructor args
@@ -97,9 +98,17 @@ like HTML written in Ruby.
 
 ## Links in components
 
-Don't call the app's route helpers from a component. The same component can render on pages, or in apps,
-where the target route differs. Use platform_ui's `PlatformUi::RouteAliasable` instead: the component names the
-links it needs, and the caller supplies the URLs.
+A single-caller, app-local component that links to one known route calls the app's path helpers directly:
+
+```ruby
+def call
+  modal_link_to mark_paid_billing_manager_statement_path(id: billing_statement.id), class: 'btn'
+end
+```
+
+Use platform_ui's `PlatformUi::RouteAliasable` when the component is shared or reused in contexts where the
+URLs differ, or when it forwards routes to children: the component names the links it needs, and the caller
+supplies the URLs.
 
 ```ruby
 class ArchiveProjectButton < PlatformUi::BaseComponent
@@ -124,6 +133,9 @@ end
 - Declare several aliases at once with `define_route_aliases :edit, :update`.
 - A component that renders a child passes on only what the child needs, mapped to the child's alias names
   (`{ edit: routes[:show_panel] }`).
+
+Where to build the routes hash (controller, parent component or the component itself) is covered by the
+app's `route-aliases` skill, where it has one.
 
 ## Naming View Components
 
@@ -157,7 +169,7 @@ domain word (`billing/`); the classes inside it still name artifacts. Existing c
 - [ ] Interactive elements have a `data-testid`
 - [ ] Component name ends in the artifact it renders
 - [ ] No data fetching inside components
-- [ ] Links in components come from route aliases, not the app's route helpers
+- [ ] Shared or reused components take links through route aliases; single-caller, app-local ones call path helpers
 - [ ] User asked to check CSS-only changes in Chrome
 
 ## Related Skills
